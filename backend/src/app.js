@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import booksRouter from "./routes/books.js";
+import categoriesRouter from "./routes/categories.js";
 
 const app = express();
 
@@ -13,17 +14,21 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/books", booksRouter);
+app.use("/categories", categoriesRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Ruta nu există" });
 });
 
 app.use((err, req, res, next) => {
-  console.error(err);
-  const status = err.status || 500;
+  if (err.code === "ER_NO_REFERENCED_ROW_2") {
+    return res.status(400).json({ error: "Categoria nu există" });
+  }
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({ error: "Corpul cererii nu este JSON valid" });
   }
+  console.error(err);
+  const status = err.status || 500;
   res.status(status).json({ error: status === 500 ? "Eroare internă" : err.message });
 });
 

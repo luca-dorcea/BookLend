@@ -112,6 +112,20 @@
   overflow-wrap: anywhere;
 }
 
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.edit {
+  max-width: 460px;
+}
+
+.cancel {
+  margin-top: 12px;
+}
+
 @media (max-width: 700px) {
   .layout {
     grid-template-columns: 1fr;
@@ -134,6 +148,14 @@
 
   .back {
     min-height: 44px;
+  }
+
+  .edit {
+    max-width: none;
+  }
+
+  .cancel {
+    width: 100%;
   }
 
   .fields div {

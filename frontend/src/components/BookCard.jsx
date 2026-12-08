@@ -23,6 +23,7 @@ export default function BookCard({ book, isNew, onLend, onToggle, onDelete }) {
           <span className={`badge badge-${book.condition}`}>
             Stare: {CONDITION_LABELS[book.condition].toLowerCase()}
           </span>
+          {book.category_name && <span className={styles.category}>{book.category_name}</span>}
         </div>
       </div>
       <div className={styles.actions}>

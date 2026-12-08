@@ -58,6 +58,13 @@
   overflow-wrap: anywhere;
 }
 
+.category {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  font-size: var(--fs-xs);
+}
+
 .actions {
   display: flex;
   align-items: center;

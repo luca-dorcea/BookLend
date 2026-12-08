@@ -34,3 +34,7 @@ export function updateBook(id, changes) {
 export function deleteBook(id) {
   return request(`/books/${id}`, { method: "DELETE" });
 }
+
+export function fetchCategories() {
+  return request("/categories");
+}

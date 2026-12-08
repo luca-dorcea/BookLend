@@ -6,12 +6,31 @@ const MAX_TITLE = 100;
 const MAX_AUTHOR = 60;
 const MAX_BORROWER = 50;
 
-export default function BookForm({ onAdd }) {
-  const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
-  const [type, setType] = useState("Roman");
-  const [condition, setCondition] = useState("good");
-  const [borrower, setBorrower] = useState("");
+const EMPTY = {
+  title: "",
+  author: "",
+  type: "Roman",
+  condition: "good",
+  category_id: null,
+  borrower: "",
+  returned: true,
+};
+
+export default function BookForm({
+  categories = [],
+  initial = EMPTY,
+  onSubmit,
+  submitLabel = "Adaugă cartea",
+  resetAfterSave = true,
+  showStatus = false,
+}) {
+  const [title, setTitle] = useState(initial.title);
+  const [author, setAuthor] = useState(initial.author ?? "");
+  const [type, setType] = useState(initial.type ?? EMPTY.type);
+  const [condition, setCondition] = useState(initial.condition);
+  const [categoryId, setCategoryId] = useState(initial.category_id);
+  const [borrower, setBorrower] = useState(initial.borrower ?? "");
+  const [returned, setReturned] = useState(initial.returned);
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState("");
   const [sending, setSending] = useState(false);
@@ -42,19 +61,23 @@ export default function BookForm({ onAdd }) {
     setSending(true);
     try {
       const name = borrower.trim();
-      await onAdd({
+      await onSubmit({
         title: title.trim(),
         author: author.trim(),
         type,
         condition,
+        category_id: categoryId,
         borrower: name,
-        returned: name === "",
+        returned: showStatus ? returned : name === "",
       });
-      setTitle("");
-      setAuthor("");
-      setType("Roman");
-      setCondition("good");
-      setBorrower("");
+      if (resetAfterSave) {
+        setTitle(EMPTY.title);
+        setAuthor(EMPTY.author);
+        setType(EMPTY.type);
+        setCondition(EMPTY.condition);
+        setCategoryId(EMPTY.category_id);
+        setBorrower(EMPTY.borrower);
+      }
     } catch (err) {
       setError(`Nu am putut salva cartea: ${err.message}.`);
     } finally {
@@ -89,6 +112,21 @@ export default function BookForm({ onAdd }) {
           aria-invalid={errorField === "author"}
           data-testid="form-author"
         />
+      </label>
+      <label>
+        Categorie
+        <select
+          value={categoryId ?? ""}
+          onChange={(e) => setCategoryId(e.target.value === "" ? null : Number(e.target.value))}
+          data-testid="form-category_id"
+        >
+          <option value="">Fără categorie</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nume}
+            </option>
+          ))}
+        </select>
       </label>
       <div className={styles.row}>
         <label>
@@ -126,13 +164,26 @@ export default function BookForm({ onAdd }) {
           maxLength={MAX_BORROWER}
           autoComplete="off"
           aria-invalid={errorField === "borrower"}
-          aria-describedby="borrower-hint"
+          aria-describedby={showStatus ? undefined : "borrower-hint"}
           data-testid="form-borrower"
         />
-        <span id="borrower-hint" className={styles.hint}>
-          Lasă gol dacă rămâne pe raft.
-        </span>
+        {!showStatus && (
+          <span id="borrower-hint" className={styles.hint}>
+            Lasă gol dacă rămâne pe raft.
+          </span>
+        )}
       </label>
+      {showStatus && (
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={returned}
+            onChange={(e) => setReturned(e.target.checked)}
+            data-testid="form-returned"
+          />
+          Pe raft
+        </label>
+      )}
       {error && (
         <p className="error" data-testid="form-error">
           {error}
@@ -144,7 +195,7 @@ export default function BookForm({ onAdd }) {
         disabled={sending}
         data-testid="form-submit"
       >
-        {sending ? "Se salvează…" : "Adaugă cartea"}
+        {sending ? "Se salvează…" : submitLabel}
       </button>
     </form>
   );

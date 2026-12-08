@@ -1,28 +1,36 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { fetchBook } from "../api.js";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { deleteBook, fetchBook, fetchCategories, updateBook } from "../api.js";
 import { CONDITION_LABELS } from "../constants.js";
+import BookForm from "../components/BookForm.jsx";
 import Spine from "../components/Spine.jsx";
 import Stamp from "../components/Stamp.jsx";
 import styles from "./BookDetailPage.module.css";
 
 export default function BookDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [book, setBook] = useState(null);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let ignore = false;
     async function load() {
       try {
-        const data = await fetchBook(id);
+        const [bookData, categoryData] = await Promise.all([fetchBook(id), fetchCategories()]);
         if (!ignore) {
-          setBook(data);
+          setBook(bookData);
+          setCategories(categoryData);
           setError(null);
         }
       } catch (err) {
-        if (!ignore) setError(err.message);
+        if (!ignore) {
+          setBook(null);
+          setError(err.message);
+        }
       } finally {
         if (!ignore) setLoading(false);
       }
@@ -32,6 +40,22 @@ export default function BookDetailPage() {
       ignore = true;
     };
   }, [id]);
+
+  async function handleSave(changes) {
+    const updated = await updateBook(book.id, changes);
+    setBook(updated);
+    setError(null);
+    setEditing(false);
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteBook(book.id);
+      navigate("/", { state: { deleted: book } });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   if (loading) {
     return (
@@ -43,7 +67,7 @@ export default function BookDetailPage() {
     );
   }
 
-  if (error) {
+  if (!book) {
     return (
       <div className="sheet">
         <section className="panel">
@@ -60,12 +84,14 @@ export default function BookDetailPage() {
 
   const facts = [
     { label: "Autor", value: book.author },
+    { label: "Categorie", value: book.category_name ?? "Fără categorie" },
     { label: "Tip", value: book.type },
     { label: "Gen", value: book.genre },
     { label: "Apărută în", value: book.year },
     { label: "Pagini", value: book.pages },
     { label: "Editura", value: book.publisher },
     { label: "Stare", value: CONDITION_LABELS[book.condition] },
+    { label: "Adăugată la", value: new Date(book.created_at).toLocaleString("ro-RO") },
   ].filter((fact) => fact.value);
 
   return (
@@ -78,28 +104,73 @@ export default function BookDetailPage() {
           <div className={styles.cover}>
             <Spine book={book} showTitle className={styles.spine} />
           </div>
-          <div>
-            <h2 className={styles.title} data-testid="detail-title">
-              {book.title}
-            </h2>
-            {book.author && <p className={styles.author}>{book.author}</p>}
-            <div className={styles.status}>
-              {book.returned ? (
-                <p className={styles.home}>Pe raft</p>
-              ) : (
-                <Stamp borrower={book.borrower} tilt={-3} />
-              )}
+          {editing ? (
+            <div className={styles.edit}>
+              <h2>Editează cartea</h2>
+              <BookForm
+                categories={categories}
+                initial={book}
+                onSubmit={handleSave}
+                submitLabel="Salvează"
+                resetAfterSave={false}
+                showStatus
+              />
+              <button
+                type="button"
+                className={`btn btn-secondary ${styles.cancel}`}
+                onClick={() => setEditing(false)}
+              >
+                Renunță
+              </button>
             </div>
-            {book.summary && <p className={styles.summary}>{book.summary}</p>}
-            <dl className={styles.fields}>
-              {facts.map((fact) => (
-                <div key={fact.label}>
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          ) : (
+            <div>
+              <h2 className={styles.title} data-testid="detail-title">
+                {book.title}
+              </h2>
+              {book.author && <p className={styles.author}>{book.author}</p>}
+              <div className={styles.status}>
+                {book.returned ? (
+                  <p className={styles.home}>Pe raft</p>
+                ) : (
+                  <Stamp borrower={book.borrower} tilt={-3} />
+                )}
+              </div>
+              {book.summary && <p className={styles.summary}>{book.summary}</p>}
+              <dl className={styles.fields}>
+                {facts.map((fact) => (
+                  <div key={fact.label}>
+                    <dt>{fact.label}</dt>
+                    <dd>{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {error && (
+                <p className="error" data-testid="error">
+                  Nu am putut șterge cartea: {error}.
+                </p>
+              )}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setEditing(true)}
+                  data-testid="detail-edit"
+                >
+                  Editează
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-quiet-danger"
+                  onClick={handleDelete}
+                  aria-label={`Șterge ${book.title}`}
+                  data-testid="detail-delete"
+                >
+                  Șterge
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

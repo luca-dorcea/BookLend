@@ -5,6 +5,8 @@
   "sample": {
     "author": "Ion Creangă",
     "type": "Basm",
-    "condition": "worn"
-  }
+    "condition": "worn",
+    "category_id": 1
+  },
+  "categories": "categories"
 }

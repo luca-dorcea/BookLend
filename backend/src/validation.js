@@ -11,8 +11,8 @@ const TEXT_FIELDS = [
 ];
 
 const NUMBER_FIELDS = [
-  { name: "year", label: "Anul" },
-  { name: "pages", label: "Numărul de pagini" },
+  { name: "year", label: "Anul", max: 9999 },
+  { name: "pages", label: "Numărul de pagini", max: 9999 },
 ];
 
 export function validateBook(body, { partial = false } = {}) {
@@ -51,7 +51,9 @@ export function validateBook(body, { partial = false } = {}) {
   for (const field of TEXT_FIELDS) {
     const value = body[field.name];
     if (value === undefined) continue;
-    if (typeof value !== "string") {
+    if (value === null) {
+      data[field.name] = null;
+    } else if (typeof value !== "string") {
       errors.push(`${field.label} trebuie să fie text`);
     } else if (value.trim().length > field.max) {
       errors.push(`${field.label} poate avea cel mult ${field.max} de caractere`);
@@ -63,10 +65,21 @@ export function validateBook(body, { partial = false } = {}) {
   for (const field of NUMBER_FIELDS) {
     const value = body[field.name];
     if (value === undefined) continue;
-    if (!Number.isInteger(value) || value <= 0) {
-      errors.push(`${field.label} trebuie să fie un număr întreg pozitiv`);
+    if (value === null) {
+      data[field.name] = null;
+    } else if (!Number.isInteger(value) || value <= 0 || value > field.max) {
+      errors.push(`${field.label} trebuie să fie un număr întreg între 1 și ${field.max}`);
     } else {
       data[field.name] = value;
+    }
+  }
+
+  if (!partial || body.category_id !== undefined) {
+    const categoryId = body.category_id ?? null;
+    if (categoryId !== null && (!Number.isInteger(categoryId) || categoryId <= 0)) {
+      errors.push("Categoria trebuie să fie un id valid sau null");
+    } else {
+      data.category_id = categoryId;
     }
   }
 

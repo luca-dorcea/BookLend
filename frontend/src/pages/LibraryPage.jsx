@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import BookForm from "../components/BookForm.jsx";
 import BookList from "../components/BookList.jsx";
 import FilterSelect from "../components/FilterSelect.jsx";
 import LentList from "../components/LentList.jsx";
 import Shelf from "../components/Shelf.jsx";
-import { createBook, deleteBook, fetchBooks, updateBook } from "../api.js";
+import { createBook, deleteBook, fetchBooks, fetchCategories, updateBook } from "../api.js";
 import { CONDITIONS } from "../constants.js";
 import styles from "./LibraryPage.module.css";
 
@@ -22,14 +23,17 @@ function uniqueSorted(values) {
 }
 
 export default function LibraryPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [books, setBooks] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState(false);
   const [lendId, setLendId] = useState(null);
   const [lendError, setLendError] = useState("");
   const [justLentId, setJustLentId] = useState(null);
-  const [deleted, setDeleted] = useState(null);
+  const [deleted, setDeleted] = useState(location.state?.deleted ?? null);
   const [type, setType] = useState("");
   const [genre, setGenre] = useState("");
   const [author, setAuthor] = useState("");
@@ -39,8 +43,11 @@ export default function LibraryPage() {
     let ignore = false;
     async function load() {
       try {
-        const data = await fetchBooks();
-        if (!ignore) setBooks(data);
+        const [bookData, categoryData] = await Promise.all([fetchBooks(), fetchCategories()]);
+        if (!ignore) {
+          setBooks(bookData);
+          setCategories(categoryData);
+        }
       } catch (err) {
         if (!ignore) {
           setError(`Nu am putut încărca datele: ${err.message}.`);
@@ -55,6 +62,10 @@ export default function LibraryPage() {
       ignore = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (location.state?.deleted) navigate("/", { replace: true });
+  }, [location.state, navigate]);
 
   useEffect(() => {
     if (!deleted) return;
@@ -253,7 +264,7 @@ export default function LibraryPage() {
               )}
               <section className={`panel ${styles.formPanel}`}>
                 <h2>Adaugă o carte</h2>
-                <BookForm onAdd={handleAdd} />
+                <BookForm categories={categories} onSubmit={handleAdd} />
               </section>
             </aside>
             {!failed && (

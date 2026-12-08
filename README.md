@@ -10,12 +10,12 @@ It shows who has each book, in what condition it left, and whether it has been r
 | title     | text         | required, max 100 chars                      |
 | returned  | boolean      | toggled from the list, default false         |
 | condition | fixed values | new, good, worn                              |
-| category  | relation     | Novel, Poetry, Non-fiction                   |
+| category  | relation     | table `categories`: Ficțiune, Poezie, Non-ficțiune |
 | user      | relation     | the owner of the book (from week 11)         |
 | borrower  | text         | optional, max 50 chars, who borrowed it      |
 | author    | text         | optional book detail                         |
 | year      | number       | optional, year of first publication          |
-| type      | text         | optional, kind of prose: Roman, Nuvelă, Povestiri… |
+| type      | text         | optional, kind of book: Roman, Nuvelă, Povestiri, Poezii… |
 | genre     | text         | optional, e.g. Realist, Psihologic, Fantasy  |
 | pages     | number       | optional, pages in the lender's edition      |
 | publisher | text         | optional, publisher of the lender's edition  |
@@ -32,20 +32,31 @@ From stage 5 the sample grows to 30 books: Romanian and world prose
 The Hobbit and the three volumes of The Lord of the Rings. Romanian and English titles stay
 in their language, others use the English title; all other text is Romanian.
 From stage 6 to stage 8 the books lived in `frontend/db.json`, served by json-server.
-From stage 9 they are served by our own Express API in `backend/`, which starts from the
-list in `backend/src/data.js` and keeps changes in memory until it restarts.
+From stage 9 they are served by our own Express API in `backend/`, at first from memory.
+From stage 10 they live in MariaDB; `database/schema.sql` creates the tables and adds the 30 books.
 
 ## How to run
 
-Two terminals, one for the API and one for the React app:
+Docker Desktop has to be running. Once, from the repository root, copy the settings
+(then change the passwords; `DB_*` must be the same in both files):
 
 ```
+cp .env.example .env
+cp backend/.env.example backend/.env
+```
+
+Then:
+
+```
+docker compose up -d                         # database, port 3306
 cd backend && npm install && npm run dev     # terminal 1, port 3001
 cd frontend && npm install && npm run dev    # terminal 2, port 5173
 ```
 
 Open http://localhost:5173. The API answers on http://localhost:3001 (`/health` shows that it runs).
-The allowed origin and the port can be changed with the variables in `backend/.env.example`.
+If port 3306 is taken by another database, change `DB_PORT` in both `.env` files.
+`docker compose down` stops the database and keeps the data; `docker compose down -v` also deletes
+the data, so the next start brings back the 30 sample books.
 The static mockup from stages 1 and 2 is in `mockup/`.
 
 Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.github.io/BookLend/
@@ -55,7 +66,7 @@ Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.git
 
 | Tool   | Used for                                                          |
 | ------ | ----------------------------------------------------------------- |
-| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9) |
+| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10) |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -150,6 +161,23 @@ curl -s -w ' -> %{http_code}\n' http://localhost:3001/books/999
 curl -s -w ' -> %{http_code}\n' -X DELETE http://localhost:3001/books/31
 ```
 
+## Stage 10: MariaDB and full CRUD
+
+MariaDB runs in Docker. Data lives in three tables (`users`, `categories`, `books`), with foreign keys,
+parameterized queries and a JOIN that brings the category name with every book.
+Editing is done on the detail page, with the same form that adds a book.
+
+```
+cp .env.example .env
+docker compose up -d
+```
+
+- `condition` is an ENUM (`new`, `good`, `worn`) and `returned` a BOOLEAN; deleting a user deletes
+  their books, deleting a category leaves the books without one.
+- `GET /categories` returns the categories for the select in the form. An unknown `category_id` gets 400.
+- Deleting from the detail page goes back to the library, where "Anulează" can still bring the book back.
+- Until stage 11 adds accounts, every book belongs to one demo user.
+
 ## Status
 
 - [x] Stage 1: static mockup
@@ -161,7 +189,8 @@ curl -s -w ' -> %{http_code}\n' -X DELETE http://localhost:3001/books/31
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ## Stage 1 checklist
 

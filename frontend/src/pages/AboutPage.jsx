@@ -14,7 +14,7 @@ export default function AboutPage() {
           proiectului de Tehnologii Web de la Facultatea de Inginerie Industrială și
           Robotică, UNSTPB.
         </p>
-        <p>Tehnologii: React, Vite și React Router; datele vin deocamdată de la json-server.</p>
+        <p>Tehnologii: React, Vite, React Router, Node.js, Express și MariaDB.</p>
       </section>
     </div>
   );
