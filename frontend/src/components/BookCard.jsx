@@ -4,7 +4,7 @@ import Spine from "./Spine.jsx";
 import Stamp from "./Stamp.jsx";
 import styles from "./BookCard.module.css";
 
-export default function BookCard({ book, isNew, onLend, onToggle, onDelete }) {
+export default function BookCard({ book, isNew, readOnly, onLend, onToggle, onDelete }) {
   const isLent = !book.returned;
 
   return (
@@ -14,9 +14,13 @@ export default function BookCard({ book, isNew, onLend, onToggle, onDelete }) {
       </span>
       <div className={styles.main}>
         <h3 className={styles.heading}>
-          <Link to={`/books/${book.id}`} className={styles.title} data-testid="item-link">
-            {book.title}
-          </Link>
+          {readOnly ? (
+            book.title
+          ) : (
+            <Link to={`/books/${book.id}`} className={styles.title} data-testid="item-link">
+              {book.title}
+            </Link>
+          )}
         </h3>
         <div className={styles.meta}>
           {book.author && <p className={styles.author}>{book.author}</p>}
@@ -27,35 +31,38 @@ export default function BookCard({ book, isNew, onLend, onToggle, onDelete }) {
         </div>
       </div>
       <div className={styles.actions}>
-        {isLent ? (
-          <Stamp borrower={book.borrower} tilt={-2 - (book.id % 4)} isNew={isNew} />
-        ) : (
-          <button
-            className="btn btn-outline"
-            onClick={() => onLend(book.id)}
-            aria-label={`Împrumută ${book.title}`}
-          >
-            Împrumută
-          </button>
+        {isLent && <Stamp borrower={book.borrower} tilt={-2 - (book.id % 4)} isNew={isNew} />}
+        {!readOnly && (
+          <>
+            {!isLent && (
+              <button
+                className="btn btn-outline"
+                onClick={() => onLend(book.id)}
+                aria-label={`Împrumută ${book.title}`}
+              >
+                Împrumută
+              </button>
+            )}
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={book.returned}
+                onChange={() => onToggle(book.id)}
+                aria-label={`Pe raft: ${book.title}`}
+                data-testid="item-toggle"
+              />
+              Pe raft
+            </label>
+            <button
+              className="btn btn-quiet-danger"
+              onClick={() => onDelete(book.id)}
+              aria-label={`Șterge ${book.title}`}
+              data-testid="item-delete"
+            >
+              Șterge
+            </button>
+          </>
         )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={book.returned}
-            onChange={() => onToggle(book.id)}
-            aria-label={`Pe raft: ${book.title}`}
-            data-testid="item-toggle"
-          />
-          Pe raft
-        </label>
-        <button
-          className="btn btn-quiet-danger"
-          onClick={() => onDelete(book.id)}
-          aria-label={`Șterge ${book.title}`}
-          data-testid="item-delete"
-        >
-          Șterge
-        </button>
       </div>
     </li>
   );

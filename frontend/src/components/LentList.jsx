@@ -1,7 +1,7 @@
 import LentCard from "./LentCard.jsx";
 import styles from "./LentList.module.css";
 
-export default function LentList({ books, emptyText, justLentId, onReturn }) {
+export default function LentList({ books, emptyText, justLentId, readOnly, onReturn }) {
   if (books.length === 0) {
     return <p className="empty">{emptyText}</p>;
   }
@@ -13,6 +13,7 @@ export default function LentList({ books, emptyText, justLentId, onReturn }) {
           key={book.id}
           book={book}
           isNew={book.id === justLentId}
+          readOnly={readOnly}
           onReturn={onReturn}
         />
       ))}

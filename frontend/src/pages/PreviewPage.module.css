@@ -1,0 +1,32 @@
+.notice {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.notice p {
+  flex: 1 1 24rem;
+  max-width: 68ch;
+  margin: 0 auto 0 0;
+  text-wrap: pretty;
+}
+
+.notice a {
+  text-decoration: none;
+}
+
+@media (max-width: 900px) {
+  .notice {
+    order: -2;
+  }
+}
+
+@media (max-width: 700px) {
+  .notice a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

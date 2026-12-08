@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import Bookcase from "./Bookcase.jsx";
 import Lamp from "./Lamp.jsx";
@@ -18,15 +18,19 @@ export default function Layout() {
   const [theme, setTheme] = useState(initialTheme);
   const { pathname } = useLocation();
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  function handleLogout() {
-    logout();
-    navigate("/login");
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch {
+      setLogoutError("Nu ai ieșit din cont: serverul nu răspunde.");
+    }
   }
 
   function handleToggleTheme() {
@@ -57,9 +61,13 @@ export default function Layout() {
             BookLend
           </h1>
           <nav className={styles.nav} data-testid="nav" aria-label="Pagini">
-            {user && (
+            {user ? (
               <NavLink to="/" end className={navClass}>
                 Biblioteca
+              </NavLink>
+            ) : (
+              <NavLink to="/vizitator" className={navClass}>
+                Vizitator
               </NavLink>
             )}
             <NavLink to="/despre" className={navClass}>
@@ -67,7 +75,13 @@ export default function Layout() {
             </NavLink>
             {user ? (
               <>
-                <span className={styles.user}>{user.nume}</span>
+                <NavLink
+                  to="/cont"
+                  className={(state) => `${navClass(state)} ${styles.user}`}
+                  title="Contul meu"
+                >
+                  <span>{user.nume}</span>
+                </NavLink>
                 <button
                   type="button"
                   className={styles.logout}
@@ -86,6 +100,11 @@ export default function Layout() {
                   Cont nou
                 </NavLink>
               </>
+            )}
+            {logoutError && (
+              <p className={styles.logoutError} role="alert">
+                {logoutError}
+              </p>
             )}
           </nav>
         </div>

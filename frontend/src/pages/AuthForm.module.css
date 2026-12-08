@@ -33,3 +33,19 @@
   color: var(--muted);
   font-size: var(--fs-s);
 }
+
+.subtitle {
+  margin: 28px 0 0;
+  font-size: var(--fs-l);
+  font-weight: 600;
+}
+
+.qr {
+  align-self: center;
+  border-radius: 4px;
+}
+
+.secret {
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}

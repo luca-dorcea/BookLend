@@ -7,16 +7,8 @@ import LentList from "../components/LentList.jsx";
 import Shelf from "../components/Shelf.jsx";
 import { createBook, deleteBook, fetchBooks, fetchCategories, updateBook } from "../api.js";
 import { CONDITIONS } from "../constants.js";
+import { counterText } from "../counter.js";
 import styles from "./LibraryPage.module.css";
-
-const plural = new Intl.PluralRules("ro");
-
-function countWord(n, one, many) {
-  const type = plural.select(n);
-  if (type === "one") return one;
-  if (type === "few") return many;
-  return `de ${many}`;
-}
 
 function uniqueSorted(values) {
   return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
@@ -172,8 +164,6 @@ export default function LibraryPage() {
     (b) => matches(b) && (!activeReader || b.borrower === activeReader)
   );
   const filtering = activeType || activeGenre || activeAuthor;
-  const booksText = `${books.length} ${countWord(books.length, "carte", "cărți")}`;
-  const lentText = `${lentBooks.length} ${countWord(lentBooks.length, "împrumutată", "împrumutate")}`;
   const lendBook = books.find((b) => b.id === lendId);
 
   return (
@@ -183,9 +173,7 @@ export default function LibraryPage() {
         <div className={styles.label}>
           <p>Ține evidența cărților împrumutate prietenilor și familiei.</p>
           {!loading && !failed && (
-            <p className={styles.count}>
-              {booksText}, dintre care {lentText}
-            </p>
+            <p className={styles.count}>{counterText(books)}</p>
           )}
         </div>
       </div>

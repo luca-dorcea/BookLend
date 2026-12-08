@@ -55,11 +55,11 @@
   gap: 4px 32px;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 28px;
+  padding: 0 72px 0 178px;
 }
 
 .logo {
-  margin: 0 0 0 150px;
+  margin: 0;
   padding-top: 30px;
   font-size: var(--fs-xxl);
   font-weight: 800;
@@ -96,6 +96,11 @@
 .user {
   max-width: 14rem;
   margin-left: 12px;
+  font-weight: 400;
+}
+
+.user span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -119,6 +124,13 @@
 
 .logout:focus-visible {
   outline-color: currentColor;
+}
+
+.logoutError {
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  font-size: var(--fs-s);
 }
 
 .main {
@@ -148,17 +160,15 @@
 
 @media (max-width: 700px) {
   .inner {
-    padding: 0 16px;
+    padding: 0 16px 0 108px;
   }
 
   .logo {
-    margin-left: 92px;
     padding-top: 22px;
   }
 
   .nav {
     width: 100%;
-    margin-left: 92px;
   }
 
   .link {

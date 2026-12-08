@@ -1,8 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { pool } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
+import { limitAttempts } from "../middleware/limitAttempts.js";
+import { endSession, startSession } from "../session.js";
+import { isValidCode, newSecret, qrCode } from "../totp.js";
 
 const router = Router();
 
@@ -12,14 +14,25 @@ const MAX_EMAIL = 255;
 const MIN_PASSWORD = 8;
 const BCRYPT_COST = 10;
 
-function createToken(user) {
-  return jwt.sign({ sub: user.id, email: user.email }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || "2h",
-  });
+function publicUser(user) {
+  return { id: user.id, nume: user.nume, email: user.email, mfa: Boolean(user.totp_enabled) };
 }
 
-function publicUser(user) {
-  return { id: user.id, nume: user.nume, email: user.email };
+async function getUser(id) {
+  const [rows] = await pool.query(
+    "SELECT id, nume, email, totp_secret, totp_enabled FROM users WHERE id = ?",
+    [id]
+  );
+  return rows[0];
+}
+
+async function loadUser(req, res, next) {
+  const user = await getUser(req.user.id);
+  if (!user) {
+    return res.status(401).json({ error: "Utilizatorul nu mai există" });
+  }
+  req.account = user;
+  next();
 }
 
 router.post("/register", async (req, res) => {
@@ -48,7 +61,7 @@ router.post("/register", async (req, res) => {
       [nume, email, passwordHash]
     );
     const user = { id: result.insertId, nume, email };
-    res.status(201).json({ token: createToken(user), user: publicUser(user) });
+    res.status(201).json({ token: startSession(res, user), user: publicUser(user) });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ error: "Există deja un cont cu acest email" });
@@ -57,12 +70,12 @@ router.post("/register", async (req, res) => {
   }
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", limitAttempts, async (req, res) => {
   const email = String(req.body?.email ?? "").trim().toLowerCase();
   const password = String(req.body?.parola ?? "");
 
   const [rows] = await pool.query(
-    "SELECT id, nume, email, parola_hash FROM users WHERE email = ?",
+    "SELECT id, nume, email, parola_hash, totp_secret, totp_enabled FROM users WHERE email = ?",
     [email]
   );
   const user = rows[0];
@@ -70,15 +83,60 @@ router.post("/login", async (req, res) => {
   if (!ok) {
     return res.status(401).json({ error: "Email sau parolă greșită" });
   }
-  res.json({ token: createToken(user), user: publicUser(user) });
+  if (user.totp_enabled) {
+    if (!req.body.cod) {
+      return res.json({ mfaRequired: true });
+    }
+    if (!isValidCode(user.totp_secret, user.email, req.body.cod)) {
+      return res.status(401).json({ error: "Cod greșit sau expirat" });
+    }
+  }
+  res.json({ token: startSession(res, user), user: publicUser(user) });
 });
 
-router.get("/me", requireAuth, async (req, res) => {
-  const [rows] = await pool.query("SELECT id, nume, email FROM users WHERE id = ?", [req.user.id]);
-  if (rows.length === 0) {
-    return res.status(401).json({ error: "Utilizatorul nu mai există" });
+router.post("/logout", (req, res) => {
+  endSession(res);
+  res.status(204).end();
+});
+
+router.use(requireAuth, loadUser);
+
+router.get("/me", (req, res) => {
+  res.json(publicUser(req.account));
+});
+
+router.post("/2fa/setup", async (req, res) => {
+  const { id, email, totp_enabled } = req.account;
+  if (totp_enabled) {
+    return res.status(409).json({ error: "Verificarea în doi pași este deja activă" });
   }
-  res.json(rows[0]);
+  const secret = newSecret();
+  await pool.query("UPDATE users SET totp_secret = ? WHERE id = ?", [secret, id]);
+  res.json({ secret, qr: await qrCode(secret, email) });
+});
+
+router.post("/2fa/enable", limitAttempts, async (req, res) => {
+  const { id, email, totp_secret, totp_enabled } = req.account;
+  if (totp_enabled || !totp_secret) {
+    return res.status(409).json({ error: "Pornește mai întâi configurarea" });
+  }
+  if (!isValidCode(totp_secret, email, req.body?.cod)) {
+    return res.status(400).json({ error: "Cod greșit sau expirat" });
+  }
+  await pool.query("UPDATE users SET totp_enabled = TRUE WHERE id = ?", [id]);
+  res.json(publicUser(await getUser(id)));
+});
+
+router.post("/2fa/disable", limitAttempts, async (req, res) => {
+  const { id, email, totp_secret, totp_enabled } = req.account;
+  if (!totp_enabled) {
+    return res.status(409).json({ error: "Verificarea în doi pași nu este activă" });
+  }
+  if (!isValidCode(totp_secret, email, req.body?.cod)) {
+    return res.status(400).json({ error: "Cod greșit sau expirat" });
+  }
+  await pool.query("UPDATE users SET totp_enabled = FALSE, totp_secret = NULL WHERE id = ?", [id]);
+  res.json(publicUser(await getUser(id)));
 });
 
 export default router;

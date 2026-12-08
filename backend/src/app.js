@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.js";
 import booksRouter from "./routes/books.js";
 import categoriesRouter from "./routes/categories.js";
@@ -7,16 +8,19 @@ import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
-app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173" }));
+app.use(cors({ origin: process.env.CORS_ORIGIN || "http://localhost:5173", credentials: true }));
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
 app.use("/auth", authRouter);
-app.use("/books", requireAuth, booksRouter);
+
+app.use(requireAuth);
+app.use("/books", booksRouter);
 app.use("/categories", categoriesRouter);
 
 app.use((req, res) => {

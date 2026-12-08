@@ -1,46 +1,49 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import * as api from "../api.js";
 import { AuthContext } from "./useAuth.js";
 
 export function AuthProvider({ children }) {
+  const navigate = useNavigate();
   const [user, setUser] = useState(null);
-  const [checking, setChecking] = useState(Boolean(api.getToken()));
+  const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState(null);
 
-  const logout = useCallback(() => {
-    api.setToken(null);
-    setUser(null);
-  }, []);
-
   useEffect(() => {
-    api.setUnauthorizedHandler(logout);
-    if (!api.getToken()) return;
+    api.setUnauthorizedHandler(() => setUser(null));
     api
       .fetchMe()
       .then(setUser)
       .catch((err) => {
-        if (err.status === 401) logout();
-        else setSessionError(err.message);
+        if (err.status !== 401) setSessionError(err.message);
       })
       .finally(() => setChecking(false));
-  }, [logout]);
+  }, []);
 
-  async function login(email, password) {
-    const { token, user } = await api.login(email, password);
-    api.setToken(token);
+  async function login(email, password, code) {
+    const result = await api.login(email, password, code);
+    if (result.mfaRequired) return { mfaRequired: true };
     setSessionError(null);
-    setUser(user);
+    setUser(result.user);
+    return { mfaRequired: false };
   }
 
   async function register(name, email, password) {
-    const { token, user } = await api.register(name, email, password);
-    api.setToken(token);
+    const { user } = await api.register(name, email, password);
     setSessionError(null);
     setUser(user);
   }
 
+  async function logout() {
+    await api.logout();
+    setUser(null);
+    navigate("/login");
+  }
+
   return (
-    <AuthContext.Provider value={{ user, checking, sessionError, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, setUser, checking, sessionError, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

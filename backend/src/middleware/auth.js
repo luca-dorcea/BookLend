@@ -1,9 +1,10 @@
 import jwt from "jsonwebtoken";
+import { COOKIE_NAME } from "../session.js";
 
 export function requireAuth(req, res, next) {
-  const header = req.headers.authorization || "";
-  const [type, token] = header.split(" ");
-  if (type !== "Bearer" || !token) {
+  const [type, headerToken] = (req.headers.authorization || "").split(" ");
+  const token = type === "Bearer" ? headerToken : req.cookies[COOKIE_NAME];
+  if (!token) {
     return res.status(401).json({ error: "Autentificare necesară" });
   }
   try {

@@ -62,14 +62,15 @@ After pulling stage 11 over an older copy, run `docker compose down -v` once, be
 `database/schema.sql` is read only when the database is empty.
 The static mockup from stages 1 and 2 is in `mockup/`.
 
-Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.github.io/BookLend/
-(the mockup: https://luca-dorcea.github.io/BookLend/mockup/).
+Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.github.io/BookLend/vizitator
+It has no server behind it, so only the visitor page and "Despre" work there.
+The mockup: https://luca-dorcea.github.io/BookLend/mockup/
 
 ## AI usage
 
 | Tool   | Used for                                                          |
 | ------ | ----------------------------------------------------------------- |
-| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10), accounts and login (stage 11) |
+| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10), accounts, login, two-step verification and the visitor page (stage 11) |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -187,18 +188,31 @@ Register and login with hashed passwords and JWT. Every book belongs to a user, 
 always comes from the token, never from the request body. Demo accounts: maria@booklend.local
 (30 books) and victor@booklend.local (3 books), password parola123.
 
-| Method | Route            | Answer                                                              |
-| ------ | ---------------- | ------------------------------------------------------------------- |
-| POST   | `/auth/register` | 201, token and user; 400 if the data is wrong, 409 if the email is taken |
-| POST   | `/auth/login`    | 200, token and user; 401 with the same message for email and password |
-| GET    | `/auth/me`       | 200, the logged in user; 401 without a valid token                  |
+| Method | Route               | Answer                                                                   |
+| ------ | ------------------- | ------------------------------------------------------------------------ |
+| POST   | `/auth/register`    | 201, token and user; 400 if the data is wrong, 409 if the email is taken |
+| POST   | `/auth/login`       | 200, token and user, or `mfaRequired` if a code is needed; 401 if wrong  |
+| POST   | `/auth/logout`      | 204, deletes the cookie                                                  |
+| GET    | `/auth/me`          | 200, the logged in user                                                  |
+| POST   | `/auth/2fa/setup`   | 200, a new secret and its QR code                                        |
+| POST   | `/auth/2fa/enable`  | 200 if the code is right, 400 if not                                     |
+| POST   | `/auth/2fa/disable` | 200 if the code is right, 400 if not                                     |
 
-- All `/books` routes need the header `Authorization: Bearer <token>` and answer 401 without it.
-  Another user's book gets 404, as if it did not exist. `/categories` stays public.
+- **Session:** the JWT is kept in an `httpOnly` cookie, not in `localStorage`, so no script in the page
+  can read it. `SameSite=Strict` keeps other sites from using it. A refresh keeps the session; "Ieșire" or
+  an expired token closes it. With https, set `COOKIE_SECURE=true`. The token is also in the JSON answer,
+  for curl (`Authorization: Bearer <token>`); the page does not use it.
+- **Protected routes:** in `app.js` the `requireAuth` middleware comes before `/books` and `/categories`, so
+  they and any route added later answer 401 without a login. Only `/health`, register, login and logout are
+  open. Another user's book gets 404, as if it did not exist.
+- **Two-step verification (2FA):** optional, turned on from the account page (the user's name in the header).
+  Google Authenticator or Microsoft Authenticator scans a QR code, then login asks for the password and the
+  6-digit code. If the phone is lost: `UPDATE users SET totp_enabled = FALSE WHERE email = '...'`.
+- **Passwords:** bcrypt, never SHA-256 or MD5. After 20 wrong passwords or codes, 15 minutes of waiting.
+- **Visitors:** `/vizitator` shows a read-only sample library from `sampleBooks.js`, without asking the server
+  for any books. The library, the detail pages and the account page are private: without an account they lead
+  to `/login`, then back to the page that was asked for.
 - The server does not start if `JWT_SECRET` is missing or shorter than 32 characters.
-- The library and the detail pages are private: without an account they lead to `/login`, then back to
-  the page that was asked for. The token is kept in `localStorage`, so a refresh keeps the session;
-  "Ieșire" or an expired token closes it.
 
 ## Status
 
