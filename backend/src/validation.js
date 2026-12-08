@@ -15,7 +15,8 @@ const NUMBER_FIELDS = [
   { name: "pages", label: "Numărul de pagini", max: 9999 },
 ];
 
-export function validateBook(body, { partial = false } = {}) {
+export function validateBook(input, { partial = false } = {}) {
+  const body = input.reader_id ? { ...input, borrower: null } : input;
   const errors = [];
   const data = {};
 
@@ -80,6 +81,14 @@ export function validateBook(body, { partial = false } = {}) {
       errors.push("Categoria trebuie să fie un id valid sau null");
     } else {
       data.category_id = categoryId;
+    }
+  }
+
+  if (body.reader_id !== undefined) {
+    if (body.reader_id !== null && (!Number.isInteger(body.reader_id) || body.reader_id <= 0)) {
+      errors.push("Cititorul trebuie să fie un id valid sau null");
+    } else {
+      data.reader_id = body.reader_id;
     }
   }
 

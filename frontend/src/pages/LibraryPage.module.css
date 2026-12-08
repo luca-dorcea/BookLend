@@ -66,6 +66,11 @@
   scrollbar-color: var(--border) transparent;
 }
 
+.lists {
+  display: grid;
+  gap: 36px;
+}
+
 .readerFilter {
   margin: 12px 0 4px;
 }
@@ -195,12 +200,17 @@
     grid-template-columns: 1fr;
   }
 
-  .sidebar {
+  .sidebar,
+  .lists {
     display: contents;
   }
 
   .formPanel {
     order: 1;
+  }
+
+  .available {
+    order: 2;
   }
 
   .filters {

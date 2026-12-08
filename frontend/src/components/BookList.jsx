@@ -4,7 +4,7 @@ import styles from "./BookList.module.css";
 export default function BookList({ books, emptyText, justLentId, readOnly, onLend, onToggle, onDelete }) {
   if (books.length === 0) {
     return (
-      <p className="empty" data-testid="empty">
+      <p className="empty" data-testid={readOnly ? "library-empty" : "empty"}>
         {emptyText}
       </p>
     );
@@ -17,7 +17,7 @@ export default function BookList({ books, emptyText, justLentId, readOnly, onLen
           key={book.id}
           book={book}
           isNew={book.id === justLentId}
-          readOnly={readOnly}
+          readOnly={readOnly || book.received}
           onLend={onLend}
           onToggle={onToggle}
           onDelete={onDelete}

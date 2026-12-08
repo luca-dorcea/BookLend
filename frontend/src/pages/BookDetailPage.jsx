@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteBook, fetchBook, fetchCategories, updateBook } from "../api.js";
+import { deleteBook, fetchBook, fetchCategories, fetchReaders, updateBook } from "../api.js";
+import { useAuth } from "../auth/useAuth.js";
 import { CONDITION_LABELS } from "../constants.js";
 import BookForm from "../components/BookForm.jsx";
 import Spine from "../components/Spine.jsx";
@@ -10,8 +11,11 @@ import styles from "./BookDetailPage.module.css";
 export default function BookDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user.rol === "admin";
   const [book, setBook] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [readers, setReaders] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -20,10 +24,15 @@ export default function BookDetailPage() {
     let ignore = false;
     async function load() {
       try {
-        const [bookData, categoryData] = await Promise.all([fetchBook(id), fetchCategories()]);
+        const [bookData, categoryData, readerData] = await Promise.all([
+          fetchBook(id),
+          fetchCategories(),
+          isAdmin ? fetchReaders() : null,
+        ]);
         if (!ignore) {
           setBook(bookData);
           setCategories(categoryData);
+          setReaders(readerData);
           setError(null);
         }
       } catch (err) {
@@ -39,7 +48,7 @@ export default function BookDetailPage() {
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, isAdmin]);
 
   async function handleSave(changes) {
     const updated = await updateBook(book.id, changes);
@@ -109,6 +118,7 @@ export default function BookDetailPage() {
               <h2>Editează cartea</h2>
               <BookForm
                 categories={categories}
+                readers={readers}
                 initial={book}
                 onSubmit={handleSave}
                 submitLabel="Salvează"

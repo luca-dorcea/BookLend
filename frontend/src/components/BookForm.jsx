@@ -13,11 +13,13 @@ const EMPTY = {
   condition: "good",
   category_id: null,
   borrower: "",
+  reader_id: null,
   returned: true,
 };
 
 export default function BookForm({
   categories = [],
+  readers = null,
   initial = EMPTY,
   onSubmit,
   submitLabel = "Adaugă cartea",
@@ -30,6 +32,7 @@ export default function BookForm({
   const [condition, setCondition] = useState(initial.condition);
   const [categoryId, setCategoryId] = useState(initial.category_id);
   const [borrower, setBorrower] = useState(initial.borrower ?? "");
+  const [readerId, setReaderId] = useState(initial.reader_id);
   const [returned, setReturned] = useState(initial.returned);
   const [error, setError] = useState("");
   const [errorField, setErrorField] = useState("");
@@ -42,7 +45,7 @@ export default function BookForm({
     if (author.trim().length > MAX_AUTHOR) {
       return ["author", `Numele autorului poate avea cel mult ${MAX_AUTHOR} de caractere.`];
     }
-    if (borrower.trim().length > MAX_BORROWER) {
+    if (!readers && borrower.trim().length > MAX_BORROWER) {
       return ["borrower", `Numele cititorului poate avea cel mult ${MAX_BORROWER} de caractere.`];
     }
     return null;
@@ -60,15 +63,16 @@ export default function BookForm({
     setErrorField("");
     setSending(true);
     try {
-      const name = borrower.trim();
+      const reader = readers ? { reader_id: readerId } : { borrower: borrower.trim() };
+      const staysHome = readers ? readerId === null : borrower.trim() === "";
       await onSubmit({
         title: title.trim(),
         author: author.trim(),
         type,
         condition,
         category_id: categoryId,
-        borrower: name,
-        returned: showStatus ? returned : name === "",
+        ...reader,
+        returned: showStatus ? returned : staysHome,
       });
       if (resetAfterSave) {
         setTitle(EMPTY.title);
@@ -77,6 +81,7 @@ export default function BookForm({
         setCondition(EMPTY.condition);
         setCategoryId(EMPTY.category_id);
         setBorrower(EMPTY.borrower);
+        setReaderId(EMPTY.reader_id);
       }
     } catch (err) {
       setError(`Nu am putut salva cartea: ${err.message}.`);
@@ -156,18 +161,33 @@ export default function BookForm({
       </div>
       <label>
         Cititor
-        <input
-          type="text"
-          value={borrower}
-          onChange={(e) => setBorrower(e.target.value)}
-          placeholder="Ex: Radu (opțional)"
-          maxLength={MAX_BORROWER}
-          autoComplete="off"
-          aria-invalid={errorField === "borrower"}
-          aria-describedby={showStatus ? undefined : "borrower-hint"}
-          data-testid="form-borrower"
-        />
-        {!showStatus && (
+        {readers ? (
+          <select
+            value={readerId ?? ""}
+            onChange={(e) => setReaderId(e.target.value === "" ? null : Number(e.target.value))}
+            data-testid="form-reader"
+          >
+            <option value="">Niciun cititor</option>
+            {readers.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.nume}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            type="text"
+            value={borrower}
+            onChange={(e) => setBorrower(e.target.value)}
+            placeholder="Ex: Radu (opțional)"
+            maxLength={MAX_BORROWER}
+            autoComplete="off"
+            aria-invalid={errorField === "borrower"}
+            aria-describedby={showStatus ? undefined : "borrower-hint"}
+            data-testid="form-borrower"
+          />
+        )}
+        {!showStatus && !readers && (
           <span id="borrower-hint" className={styles.hint}>
             Lasă gol dacă rămâne pe raft.
           </span>

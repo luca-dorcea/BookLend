@@ -34,6 +34,14 @@
   font-size: var(--fs-s);
 }
 
+.accounts {
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: var(--fs-s);
+  list-style: none;
+}
+
 .subtitle {
   margin: 28px 0 0;
   font-size: var(--fs-l);

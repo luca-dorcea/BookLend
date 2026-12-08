@@ -8,7 +8,7 @@ export default function BookCard({ book, isNew, readOnly, onLend, onToggle, onDe
   const isLent = !book.returned;
 
   return (
-    <li className={styles.card} data-testid="item" data-id={book.id}>
+    <li className={styles.card} data-testid={readOnly ? "library-item" : "item"} data-id={book.id}>
       <span className={styles.slot}>
         <Spine book={book} />
       </span>
@@ -31,7 +31,9 @@ export default function BookCard({ book, isNew, readOnly, onLend, onToggle, onDe
         </div>
       </div>
       <div className={styles.actions}>
-        {isLent && <Stamp borrower={book.borrower} tilt={-2 - (book.id % 4)} isNew={isNew} />}
+        {isLent && !book.received && (
+          <Stamp borrower={book.borrower} tilt={-2 - (book.id % 4)} isNew={isNew} />
+        )}
         {!readOnly && (
           <>
             {!isLent && (

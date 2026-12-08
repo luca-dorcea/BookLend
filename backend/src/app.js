@@ -4,7 +4,9 @@ import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.js";
 import booksRouter from "./routes/books.js";
 import categoriesRouter from "./routes/categories.js";
-import { requireAuth } from "./middleware/auth.js";
+import libraryRouter from "./routes/library.js";
+import readersRouter from "./routes/readers.js";
+import { requireAdmin, requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -22,6 +24,8 @@ app.use("/auth", authRouter);
 app.use(requireAuth);
 app.use("/books", booksRouter);
 app.use("/categories", categoriesRouter);
+app.use("/library", libraryRouter);
+app.use("/readers", requireAdmin, readersRouter);
 
 app.use((req, res) => {
   res.status(404).json({ error: "Ruta nu există" });

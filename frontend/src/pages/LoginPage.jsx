@@ -4,6 +4,17 @@ import { useAuth } from "../auth/useAuth.js";
 import CodeField from "../components/CodeField.jsx";
 import styles from "./AuthForm.module.css";
 
+const DEMO_ACCOUNTS = [
+  { email: "admin@booklend.local", role: "admin" },
+  { email: "victor@booklend.local", role: "cititor" },
+  { email: "ana@booklend.local", role: "cititor" },
+  { email: "mihai@booklend.local", role: "cititor" },
+  { email: "ioana@booklend.local", role: "cititor" },
+  { email: "andrei@booklend.local", role: "cititor" },
+  { email: "elena@booklend.local", role: "cititor" },
+  { email: "radu@booklend.local", role: "cititor" },
+];
+
 export default function LoginPage() {
   const { user, login } = useAuth();
   const location = useLocation();
@@ -107,7 +118,14 @@ export default function LoginPage() {
               Nu ai cont? <Link to="/register">Creează unul</Link> sau{" "}
               <Link to="/vizitator">vezi site-ul ca vizitator</Link>.
             </p>
-            <p className={styles.note}>Cont demo: maria@booklend.local / parola123</p>
+            <p className={styles.note}>Conturi demo, toate cu parola parola123:</p>
+            <ul className={styles.accounts}>
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email}>
+                  {account.email} ({account.role})
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </section>

@@ -15,12 +15,18 @@ const MIN_PASSWORD = 8;
 const BCRYPT_COST = 10;
 
 function publicUser(user) {
-  return { id: user.id, nume: user.nume, email: user.email, mfa: Boolean(user.totp_enabled) };
+  return {
+    id: user.id,
+    nume: user.nume,
+    email: user.email,
+    rol: user.rol,
+    mfa: Boolean(user.totp_enabled),
+  };
 }
 
 async function getUser(id) {
   const [rows] = await pool.query(
-    "SELECT id, nume, email, totp_secret, totp_enabled FROM users WHERE id = ?",
+    "SELECT id, nume, email, rol, totp_secret, totp_enabled FROM users WHERE id = ?",
     [id]
   );
   return rows[0];
@@ -60,7 +66,7 @@ router.post("/register", async (req, res) => {
       "INSERT INTO users (nume, email, parola_hash) VALUES (?, ?, ?)",
       [nume, email, passwordHash]
     );
-    const user = { id: result.insertId, nume, email };
+    const user = { id: result.insertId, nume, email, rol: "cititor" };
     res.status(201).json({ token: startSession(res, user), user: publicUser(user) });
   } catch (err) {
     if (err.code === "ER_DUP_ENTRY") {
@@ -75,7 +81,7 @@ router.post("/login", limitAttempts, async (req, res) => {
   const password = String(req.body?.parola ?? "");
 
   const [rows] = await pool.query(
-    "SELECT id, nume, email, parola_hash, totp_secret, totp_enabled FROM users WHERE email = ?",
+    "SELECT id, nume, email, rol, parola_hash, totp_secret, totp_enabled FROM users WHERE email = ?",
     [email]
   );
   const user = rows[0];

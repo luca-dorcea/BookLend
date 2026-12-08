@@ -14,6 +14,11 @@
 - Got: `session.js` puts the token in an `httpOnly` cookie and deletes it at logout; `app.use(requireAuth)` stands before all the data routes, `/categories` included; `totp.js` and the `/auth/2fa` routes check codes from Google or Microsoft Authenticator; the account page shows the QR code; `/vizitator` shows a sample library that cannot be changed; `limitAttempts.js` stops someone who tries many passwords or codes.
 - Changed or rejected: 2FA is optional, because the automatic checker logs in with only an email and a password. For the same reason the token is still in the JSON answer and the `Authorization` header still works. The visitor page uses books from a file, not from the server, so no data route had to stay open. Codes by SMS or email were left out, because they need an outside service.
 
+### 3. Admin and readers
+- Asked: to turn the demo account with all the books into an admin who gives books to readers and takes them back, and to show the other accounts only their own books and the available ones, without breaking the automatic checker.
+- Got: the columns `users.rol` and `books.reader_id`; `requireAdmin`; the routes `/readers` (only for Admin) and `/library` (the available books and the ones the reader has). Admin picks the reader from a list of accounts. The readers from the sample books (Ana, Mihai and the others) now have accounts.
+- Changed or rejected: the available books are not in `/books`, because the checker wants two users to have separate lists; they come from their own route. Readers cannot take a book by themselves, so a book is still changed only by its owner. The first version had separate lists for the books from Admin and the reader's own; I asked for a single list, "Împrumutate", and for the available books on the shelf at the top, with a paper slip only for the books that the reader has.
+
 ## What I learned / what did not work
 A script cannot read an `httpOnly` cookie, so the page cannot delete it either: logout has to be a request to the server.
 The phone and the server never talk to each other: both compute the code from the same secret and the current time, so the code changes every 30 seconds.

@@ -5,7 +5,16 @@ import BookList from "../components/BookList.jsx";
 import FilterSelect from "../components/FilterSelect.jsx";
 import LentList from "../components/LentList.jsx";
 import Shelf from "../components/Shelf.jsx";
-import { createBook, deleteBook, fetchBooks, fetchCategories, updateBook } from "../api.js";
+import {
+  createBook,
+  deleteBook,
+  fetchBooks,
+  fetchCategories,
+  fetchLibrary,
+  fetchReaders,
+  updateBook,
+} from "../api.js";
+import { useAuth } from "../auth/useAuth.js";
 import { CONDITIONS } from "../constants.js";
 import { counterText } from "../counter.js";
 import styles from "./LibraryPage.module.css";
@@ -17,8 +26,12 @@ function uniqueSorted(values) {
 export default function LibraryPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user.rol === "admin";
   const [books, setBooks] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [readers, setReaders] = useState(null);
+  const [library, setLibrary] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -35,10 +48,17 @@ export default function LibraryPage() {
     let ignore = false;
     async function load() {
       try {
-        const [bookData, categoryData] = await Promise.all([fetchBooks(), fetchCategories()]);
+        const [bookData, categoryData, readerData, libraryData] = await Promise.all([
+          fetchBooks(),
+          fetchCategories(),
+          isAdmin ? fetchReaders() : null,
+          isAdmin ? [] : fetchLibrary(),
+        ]);
         if (!ignore) {
           setBooks(bookData);
           setCategories(categoryData);
+          setReaders(readerData);
+          setLibrary(libraryData);
         }
       } catch (err) {
         if (!ignore) {
@@ -53,7 +73,7 @@ export default function LibraryPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (location.state?.deleted) navigate("/", { replace: true });
@@ -95,10 +115,12 @@ export default function LibraryPage() {
   async function handleLendSubmit(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const borrower = form.get("borrower").trim();
     const condition = form.get("condition");
+    const reader = isAdmin
+      ? { reader_id: Number(form.get("reader_id")) }
+      : { borrower: form.get("borrower").trim() };
     try {
-      const updated = await updateBook(lendId, { returned: false, borrower, condition });
+      const updated = await updateBook(lendId, { returned: false, condition, ...reader });
       setBooks((prev) => prev.map((b) => (b.id === lendId ? updated : b)));
       setJustLentId(lendId);
       setError(null);
@@ -142,14 +164,19 @@ export default function LibraryPage() {
 
   const lentBooks = books.filter((b) => !b.returned);
 
-  const types = uniqueSorted(books.map((b) => b.type));
-  const genres = uniqueSorted(books.map((b) => b.genre));
-  const authors = uniqueSorted(books.map((b) => b.author));
-  const readers = uniqueSorted(lentBooks.map((b) => b.borrower));
+  const myBooks = [...library.filter((b) => b.received), ...books];
+  const availableBooks = library.filter((b) => b.returned);
+  const allBooks = [...myBooks, ...availableBooks];
+  const shelfBooks = [...library, ...books];
+
+  const types = uniqueSorted(allBooks.map((b) => b.type));
+  const genres = uniqueSorted(allBooks.map((b) => b.genre));
+  const authors = uniqueSorted(allBooks.map((b) => b.author));
+  const borrowers = uniqueSorted(lentBooks.map((b) => b.borrower));
   const activeType = types.includes(type) ? type : "";
   const activeGenre = genres.includes(genre) ? genre : "";
   const activeAuthor = authors.includes(author) ? author : "";
-  const activeReader = readers.includes(reader) ? reader : "";
+  const activeReader = borrowers.includes(reader) ? reader : "";
 
   function matches(b) {
     return (
@@ -159,7 +186,8 @@ export default function LibraryPage() {
     );
   }
 
-  const shownBooks = books.filter(matches);
+  const shownBooks = myBooks.filter(matches);
+  const shownAvailable = availableBooks.filter(matches);
   const shownLent = lentBooks.filter(
     (b) => matches(b) && (!activeReader || b.borrower === activeReader)
   );
@@ -169,11 +197,11 @@ export default function LibraryPage() {
   return (
     <>
       <div className={styles.top}>
-        <Shelf books={books} />
+        <Shelf books={shelfBooks} />
         <div className={styles.label}>
           <p>Ține evidența cărților împrumutate prietenilor și familiei.</p>
           {!loading && !failed && (
-            <p className={styles.count}>{counterText(books)}</p>
+            <p className={styles.count}>{counterText(shelfBooks)}</p>
           )}
         </div>
       </div>
@@ -207,7 +235,7 @@ export default function LibraryPage() {
               </button>
             )}
             <p className={styles.filterCount} aria-live="polite">
-              {filtering ? `Se afișează ${shownBooks.length} din ${books.length}` : ""}
+              {filtering ? `Se afișează ${shownBooks.length + shownAvailable.length} din ${allBooks.length}` : ""}
             </p>
           </div>
         )}
@@ -226,13 +254,15 @@ export default function LibraryPage() {
             <aside className={styles.sidebar}>
               {!failed && (
                 <section className="panel">
-                  <h2 id="lent-title" tabIndex={-1}>Cărți împrumutate</h2>
-                  {readers.length > 0 && (
+                  <h2 id="lent-title" tabIndex={-1}>
+                    {isAdmin ? "Cărți împrumutate" : "Date prietenilor"}
+                  </h2>
+                  {borrowers.length > 0 && (
                     <div className={styles.readerFilter}>
                       <FilterSelect
                         label="Cititor"
                         value={activeReader}
-                        options={readers}
+                        options={borrowers}
                         allLabel="Toți cititorii"
                         onChange={setReader}
                       />
@@ -242,7 +272,7 @@ export default function LibraryPage() {
                     books={shownLent}
                     emptyText={
                       lentBooks.length === 0
-                        ? "Nu ai împrumutat încă nicio carte."
+                        ? "Nu ai dat încă nicio carte."
                         : "Nicio carte împrumutată nu se potrivește filtrelor."
                     }
                     justLentId={justLentId}
@@ -252,25 +282,43 @@ export default function LibraryPage() {
               )}
               <section className={`panel ${styles.formPanel}`}>
                 <h2>Adaugă o carte</h2>
-                <BookForm categories={categories} onSubmit={handleAdd} />
+                <BookForm categories={categories} readers={readers} onSubmit={handleAdd} />
               </section>
             </aside>
             {!failed && (
-              <section className="panel">
-                <h2 id="library-title" tabIndex={-1}>Biblioteca mea</h2>
-                <BookList
-                  books={shownBooks}
-                  emptyText={
-                    books.length === 0
-                      ? "Nu ai nicio carte în bibliotecă."
-                      : "Nicio carte nu se potrivește filtrelor."
-                  }
-                  justLentId={justLentId}
-                  onLend={handleLend}
-                  onToggle={handleToggle}
-                  onDelete={handleDelete}
-                />
-              </section>
+              <div className={styles.lists}>
+                <section className="panel">
+                  <h2 id="library-title" tabIndex={-1}>
+                    {isAdmin ? "Toate cărțile bibliotecii" : "Împrumutate"}
+                  </h2>
+                  <BookList
+                    books={shownBooks}
+                    emptyText={
+                      myBooks.length === 0
+                        ? "Nu ai încă nicio carte."
+                        : "Nicio carte nu se potrivește filtrelor."
+                    }
+                    justLentId={justLentId}
+                    onLend={handleLend}
+                    onToggle={handleToggle}
+                    onDelete={handleDelete}
+                  />
+                </section>
+                {!isAdmin && (
+                  <section className={`panel ${styles.available}`} data-testid="available">
+                    <h2>Disponibile la împrumut</h2>
+                    <BookList
+                      books={shownAvailable}
+                      emptyText={
+                        availableBooks.length === 0
+                          ? "Nicio carte nu este disponibilă acum."
+                          : "Nicio carte disponibilă nu se potrivește filtrelor."
+                      }
+                      readOnly
+                    />
+                  </section>
+                )}
+              </div>
             )}
           </>
         )}
@@ -292,13 +340,24 @@ export default function LibraryPage() {
           </p>
           <label className={styles.field}>
             Cititor
-            <input
-              type="text"
-              name="borrower"
-              placeholder="Ex: Radu (opțional)"
-              maxLength={50}
-              autoComplete="off"
-            />
+            {isAdmin ? (
+              <select name="reader_id" required>
+                <option value="">Alege cititorul</option>
+                {readers?.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.nume}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                name="borrower"
+                placeholder="Ex: Radu (opțional)"
+                maxLength={50}
+                autoComplete="off"
+              />
+            )}
           </label>
           <label className={styles.field}>
             Starea cărții

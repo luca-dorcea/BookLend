@@ -26,7 +26,9 @@ export default function Shelf({ books }) {
                 <span className={styles.slip}>
                   <span className={styles.slipText}>
                     <span className={styles.number}>{book.id}</span>
-                    {book.borrower && <span className={styles.name}> · {book.borrower}</span>}
+                    {book.borrower && (
+                      <span className={styles.name}> · {book.borrower.split(" ")[0]}</span>
+                    )}
                   </span>
                 </span>
               </span>

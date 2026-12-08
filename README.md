@@ -13,6 +13,7 @@ It shows who has each book, in what condition it left, and whether it has been r
 | category  | relation     | table `categories`: Ficțiune, Poezie, Non-ficțiune |
 | user      | relation     | table `users`: the owner, read from the login token |
 | borrower  | text         | optional, max 50 chars, who borrowed it      |
+| reader    | relation     | table `users`: the account that Admin gave the book to |
 | author    | text         | optional book detail                         |
 | year      | number       | optional, year of first publication          |
 | type      | text         | optional, kind of book: Roman, Nuvelă, Povestiri, Poezii… |
@@ -70,7 +71,7 @@ The mockup: https://luca-dorcea.github.io/BookLend/mockup/
 
 | Tool   | Used for                                                          |
 | ------ | ----------------------------------------------------------------- |
-| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10), accounts, login, two-step verification and the visitor page (stage 11) |
+| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10), accounts, login, two-step verification, the visitor page and the admin and reader roles (stage 11) |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -185,8 +186,13 @@ docker compose up -d
 ## Stage 11: authentication
 
 Register and login with hashed passwords and JWT. Every book belongs to a user, and the user id
-always comes from the token, never from the request body. Demo accounts: maria@booklend.local
-(30 books) and victor@booklend.local (3 books), password parola123.
+always comes from the token, never from the request body. Demo accounts, all with the password parola123:
+
+| Account | Role | Sees |
+| ------- | ---- | ---- |
+| admin@booklend.local | admin | the library's 30 books; gives them to readers and takes them back |
+| victor@booklend.local | reader | his own 3 books and the available ones |
+| ana@, mihai@, ioana@, andrei@, elena@, radu@booklend.local | reader | the books Admin gave them and the available ones |
 
 | Method | Route               | Answer                                                                   |
 | ------ | ------------------- | ------------------------------------------------------------------------ |
@@ -197,12 +203,23 @@ always comes from the token, never from the request body. Demo accounts: maria@b
 | POST   | `/auth/2fa/setup`   | 200, a new secret and its QR code                                        |
 | POST   | `/auth/2fa/enable`  | 200 if the code is right, 400 if not                                     |
 | POST   | `/auth/2fa/disable` | 200 if the code is right, 400 if not                                     |
+| GET    | `/library`          | 200, the available books and the ones this account has from Admin        |
+| GET    | `/readers`          | 200, the readers' names, only for Admin; 403 for anyone else             |
 
 - **Session:** the JWT is kept in an `httpOnly` cookie, not in `localStorage`, so no script in the page
   can read it. `SameSite=Strict` keeps other sites from using it. A refresh keeps the session; "Ieșire" or
   an expired token closes it. With https, set `COOKIE_SECURE=true`. The token is also in the JSON answer,
   for curl (`Authorization: Bearer <token>`); the page does not use it.
-- **Protected routes:** in `app.js` the `requireAuth` middleware comes before `/books` and `/categories`, so
+- **Roles:** `users.rol` is `admin` or `cititor`; a new account is always `cititor`. Admin gives a book with
+  "Împrumută", which saves the account in `books.reader_id`, and takes it back with "Returnată". `/books` has
+  only the user's own books, for Admin too, so the books a reader adds stay private. The available books are
+  Admin's books that are on the shelf; readers can see them, but only Admin can change them. A book that
+  another reader has is not sent at all.
+- **A reader's page:** the shelf at the top has the available books, with a paper slip in place of each book
+  the reader has from Admin, then the reader's own books. "Împrumutate" lists the books from Admin together
+  with the reader's own, "Date prietenilor" the own books lent to someone, and "Disponibile la împrumut" the
+  books that Admin can still give.
+- **Protected routes:** in `app.js` the `requireAuth` middleware comes before all the data routes, so
   they and any route added later answer 401 without a login. Only `/health`, register, login and logout are
   open. Another user's book gets 404, as if it did not exist.
 - **Two-step verification (2FA):** optional, turned on from the account page (the user's name in the header).

@@ -82,3 +82,11 @@ export function deleteBook(id) {
 export function fetchCategories() {
   return request("/categories");
 }
+
+export function fetchLibrary() {
+  return request("/library");
+}
+
+export function fetchReaders() {
+  return request("/readers");
+}

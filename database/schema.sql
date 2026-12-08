@@ -14,6 +14,7 @@ CREATE TABLE users (
   nume VARCHAR(100) NOT NULL,
   email VARCHAR(255) NOT NULL UNIQUE,
   parola_hash VARCHAR(255) NOT NULL,
+  rol ENUM('admin', 'cititor') NOT NULL DEFAULT 'cititor',
   totp_secret VARCHAR(64) NULL,
   totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -27,6 +28,7 @@ CREATE TABLE categories (
 CREATE TABLE books (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNSIGNED NOT NULL,
+  reader_id INT UNSIGNED NULL,
   category_id INT UNSIGNED NULL,
   title VARCHAR(100) NOT NULL,
   author VARCHAR(60) NULL,
@@ -42,6 +44,8 @@ CREATE TABLE books (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_books_user
     FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_books_reader
+    FOREIGN KEY (reader_id) REFERENCES users (id) ON DELETE SET NULL,
   CONSTRAINT fk_books_category
     FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE SET NULL,
   INDEX idx_books_user (user_id)
@@ -49,9 +53,15 @@ CREATE TABLE books (
 
 INSERT INTO categories (nume) VALUES ('Ficțiune'), ('Poezie'), ('Non-ficțiune');
 
-INSERT INTO users (id, nume, email, parola_hash) VALUES
-  (1, 'Maria Demo', 'maria@booklend.local', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
-  (2, 'Victor Demo', 'victor@booklend.local', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S');
+INSERT INTO users (id, nume, email, rol, parola_hash) VALUES
+  (1, 'Admin', 'admin@booklend.local', 'admin', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (2, 'Victor Demo', 'victor@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (3, 'Ana', 'ana@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (4, 'Mihai', 'mihai@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (5, 'Ioana', 'ioana@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (6, 'Andrei', 'andrei@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (7, 'Elena', 'elena@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (8, 'Radu', 'radu@booklend.local', 'cititor', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S');
 
 INSERT INTO books
   (user_id, category_id, title, author, year, type, genre, pages, publisher, `condition`, returned, borrower, summary)
@@ -122,3 +132,8 @@ VALUES
    'Debutul în poezie al lui Lucian Blaga. Se deschide cu „Eu nu strivesc corola de minuni a lumii” și vorbește despre lumină, iubire și taină, pe care poetul vrea să le sporească, nu să le explice.'),
   (2, 3, 'Sapiens', 'Yuval Noah Harari', 2011, 'Eseu', 'Istoric', NULL, NULL, 'new', TRUE, NULL,
    'Yuval Noah Harari povestește istoria omenirii, de la primii Homo sapiens până astăzi. Cartea pornește de la trei mari schimbări: revoluția cognitivă, cea agricolă și cea științifică.');
+
+UPDATE books
+JOIN users ON users.nume = books.borrower
+SET books.reader_id = users.id, books.borrower = NULL
+WHERE books.user_id = 1;
