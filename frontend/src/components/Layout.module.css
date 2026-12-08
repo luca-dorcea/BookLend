@@ -70,6 +70,8 @@
   position: relative;
   z-index: 3;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px 20px;
 }
 
@@ -89,6 +91,34 @@
 .active,
 .active:hover {
   border-bottom-color: currentColor;
+}
+
+.user {
+  max-width: 14rem;
+  margin-left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout {
+  padding: 4px 12px;
+  border: 1px solid var(--plaque-border);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-s);
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.logout:hover {
+  background: var(--header-hover);
+}
+
+.logout:focus-visible {
+  outline-color: currentColor;
 }
 
 .main {
@@ -134,6 +164,15 @@
   .link {
     display: flex;
     align-items: center;
+    min-height: 44px;
+  }
+
+  .user {
+    max-width: 8rem;
+    margin-left: 0;
+  }
+
+  .logout {
     min-height: 44px;
   }
 

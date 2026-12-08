@@ -47,8 +47,9 @@ CREATE TABLE books (
 
 INSERT INTO categories (nume) VALUES ('Ficțiune'), ('Poezie'), ('Non-ficțiune');
 
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Utilizator Demo', 'demo@booklend.local', 'not-set-until-s11');
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (1, 'Maria Demo', 'maria@booklend.local', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S'),
+  (2, 'Victor Demo', 'victor@booklend.local', '$2b$10$4tdPkJ0ZayK0VWES8cVYEeKzBHtCzUTQ1DF304.DGCoR5jUkcCG6S');
 
 INSERT INTO books
   (user_id, category_id, title, author, year, type, genre, pages, publisher, `condition`, returned, borrower, summary)
@@ -112,4 +113,10 @@ VALUES
   (1, 1, 'The Lord of the Rings: The Two Towers', 'J. R. R. Tolkien', 1954, 'Roman', 'Fantasy', 514, 'RAO', 'new', TRUE, NULL,
    'Frăția s-a destrămat. Aragorn, Legolas și Gimli îi urmăresc pe orcii care i-au răpit pe Merry și Pippin și ajung să lupte alături de Rohan, în timp ce Frodo și Sam se îndreaptă spre Mordor, călăuziți de Gollum.'),
   (1, 1, 'The Lord of the Rings: The Return of the King', 'J. R. R. Tolkien', 1955, 'Roman', 'Fantasy', 572, 'RAO', 'new', TRUE, NULL,
-   'Războiul ajunge la Minas Tirith, unde Gondor și Rohan țin piept armatelor lui Sauron, iar Aragorn își revendică tronul. Între timp, Frodo și Sam ajung în inima Mordorului, la muntele de foc în care Inelul poate fi distrus.');
+   'Războiul ajunge la Minas Tirith, unde Gondor și Rohan țin piept armatelor lui Sauron, iar Aragorn își revendică tronul. Între timp, Frodo și Sam ajung în inima Mordorului, la muntele de foc în care Inelul poate fi distrus.'),
+  (2, 2, 'Plumb', 'George Bacovia', 1916, 'Poezii', 'Simbolist', NULL, NULL, 'worn', FALSE, 'Daria',
+   'Volumul de debut al lui George Bacovia adună poezii despre singurătate, ploaie și orașe de provincie cenușii. Culorile grele și repetițiile dau impresia unei lumi apăsătoare, din care nu se poate ieși.'),
+  (2, 2, 'Poemele luminii', 'Lucian Blaga', 1919, 'Poezii', 'Expresionist', NULL, NULL, 'good', TRUE, NULL,
+   'Debutul în poezie al lui Lucian Blaga. Se deschide cu „Eu nu strivesc corola de minuni a lumii” și vorbește despre lumină, iubire și taină, pe care poetul vrea să le sporească, nu să le explice.'),
+  (2, 3, 'Sapiens', 'Yuval Noah Harari', 2011, 'Eseu', 'Istoric', NULL, NULL, 'new', TRUE, NULL,
+   'Yuval Noah Harari povestește istoria omenirii, de la primii Homo sapiens până astăzi. Cartea pornește de la trei mari schimbări: revoluția cognitivă, cea agricolă și cea științifică.');

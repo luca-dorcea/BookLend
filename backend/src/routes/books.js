@@ -4,8 +4,6 @@ import { parseId, validateBook } from "../validation.js";
 
 const router = Router();
 
-const DEMO_USER_ID = 1;
-
 const SELECT_BOOK = `
   SELECT b.id, b.title, b.author, b.year, b.type, b.genre, b.pages, b.publisher,
          b.condition, b.returned, b.borrower, b.summary, b.category_id,
@@ -29,7 +27,7 @@ async function loadBook(req, res) {
     res.status(400).json({ error: "Id invalid" });
     return null;
   }
-  const book = await getBook(id, DEMO_USER_ID);
+  const book = await getBook(id, req.user.id);
   if (!book) {
     res.status(404).json({ error: "Cartea nu există" });
   }
@@ -37,7 +35,7 @@ async function loadBook(req, res) {
 }
 
 router.get("/", async (req, res) => {
-  const [rows] = await pool.query(`${SELECT_BOOK} WHERE b.user_id = ? ORDER BY b.id`, [DEMO_USER_ID]);
+  const [rows] = await pool.query(`${SELECT_BOOK} WHERE b.user_id = ? ORDER BY b.id`, [req.user.id]);
   res.json(rows.map(mapBook));
 });
 
@@ -51,8 +49,8 @@ router.post("/", async (req, res) => {
   if (errors.length > 0) {
     return res.status(400).json({ error: errors.join("; ") });
   }
-  const [result] = await pool.query("INSERT INTO books SET ?", [{ ...data, user_id: DEMO_USER_ID }]);
-  res.status(201).json(await getBook(result.insertId, DEMO_USER_ID));
+  const [result] = await pool.query("INSERT INTO books SET ?", [{ ...data, user_id: req.user.id }]);
+  res.status(201).json(await getBook(result.insertId, req.user.id));
 });
 
 router.patch("/:id", async (req, res) => {
@@ -65,14 +63,14 @@ router.patch("/:id", async (req, res) => {
   if (Object.keys(data).length === 0) {
     return res.status(400).json({ error: "Nimic de actualizat" });
   }
-  await pool.query("UPDATE books SET ? WHERE id = ? AND user_id = ?", [data, book.id, DEMO_USER_ID]);
-  res.json(await getBook(book.id, DEMO_USER_ID));
+  await pool.query("UPDATE books SET ? WHERE id = ? AND user_id = ?", [data, book.id, req.user.id]);
+  res.json(await getBook(book.id, req.user.id));
 });
 
 router.delete("/:id", async (req, res) => {
   const book = await loadBook(req, res);
   if (!book) return;
-  await pool.query("DELETE FROM books WHERE id = ? AND user_id = ?", [book.id, DEMO_USER_ID]);
+  await pool.query("DELETE FROM books WHERE id = ? AND user_id = ?", [book.id, req.user.id]);
   res.status(204).end();
 });
 

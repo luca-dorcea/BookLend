@@ -11,7 +11,7 @@ It shows who has each book, in what condition it left, and whether it has been r
 | returned  | boolean      | toggled from the list, default false         |
 | condition | fixed values | new, good, worn                              |
 | category  | relation     | table `categories`: Ficțiune, Poezie, Non-ficțiune |
-| user      | relation     | the owner of the book (from week 11)         |
+| user      | relation     | table `users`: the owner, read from the login token |
 | borrower  | text         | optional, max 50 chars, who borrowed it      |
 | author    | text         | optional book detail                         |
 | year      | number       | optional, year of first publication          |
@@ -38,11 +38,12 @@ From stage 10 they live in MariaDB; `database/schema.sql` creates the tables and
 ## How to run
 
 Docker Desktop has to be running. Once, from the repository root, copy the settings
-(then change the passwords; `DB_*` must be the same in both files):
+(then change the passwords and `JWT_SECRET`; `DB_*` must be the same in both files):
 
 ```
 cp .env.example .env
 cp backend/.env.example backend/.env
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # a value for JWT_SECRET
 ```
 
 Then:
@@ -56,7 +57,9 @@ cd frontend && npm install && npm run dev    # terminal 2, port 5173
 Open http://localhost:5173. The API answers on http://localhost:3001 (`/health` shows that it runs).
 If port 3306 is taken by another database, change `DB_PORT` in both `.env` files.
 `docker compose down` stops the database and keeps the data; `docker compose down -v` also deletes
-the data, so the next start brings back the 30 sample books.
+the data, so the next start brings back the sample books and the demo accounts.
+After pulling stage 11 over an older copy, run `docker compose down -v` once, because
+`database/schema.sql` is read only when the database is empty.
 The static mockup from stages 1 and 2 is in `mockup/`.
 
 Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.github.io/BookLend/
@@ -66,7 +69,7 @@ Online version, rebuilt by GitHub Actions on every push: https://luca-dorcea.git
 
 | Tool   | Used for                                                          |
 | ------ | ----------------------------------------------------------------- |
-| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10) |
+| Claude | drafting the README, HTML/CSS mockup (stage 1), data functions and console tests (stage 2), React app setup (stage 3), list components (stage 4), state, events, theme toggle, the two lists and book details (stage 5), loading data from a mock API (stage 6), the add form, validation and saving changes to the API (stage 7), routing, the detail page and CSS Modules (stage 8), the visual redesign, the Express backend (stage 9), the MariaDB schema, queries and editing (stage 10), accounts and login (stage 11) |
 
 Details per stage: see the `ai-log/` folder.
 
@@ -178,6 +181,25 @@ docker compose up -d
 - Deleting from the detail page goes back to the library, where "Anulează" can still bring the book back.
 - Until stage 11 adds accounts, every book belongs to one demo user.
 
+## Stage 11: authentication
+
+Register and login with hashed passwords and JWT. Every book belongs to a user, and the user id
+always comes from the token, never from the request body. Demo accounts: maria@booklend.local
+(30 books) and victor@booklend.local (3 books), password parola123.
+
+| Method | Route            | Answer                                                              |
+| ------ | ---------------- | ------------------------------------------------------------------- |
+| POST   | `/auth/register` | 201, token and user; 400 if the data is wrong, 409 if the email is taken |
+| POST   | `/auth/login`    | 200, token and user; 401 with the same message for email and password |
+| GET    | `/auth/me`       | 200, the logged in user; 401 without a valid token                  |
+
+- All `/books` routes need the header `Authorization: Bearer <token>` and answer 401 without it.
+  Another user's book gets 404, as if it did not exist. `/categories` stays public.
+- The server does not start if `JWT_SECRET` is missing or shorter than 32 characters.
+- The library and the detail pages are private: without an account they lead to `/login`, then back to
+  the page that was asked for. The token is kept in `localStorage`, so a refresh keeps the session;
+  "Ieșire" or an expired token closes it.
+
 ## Status
 
 - [x] Stage 1: static mockup
@@ -190,7 +212,8 @@ docker compose up -d
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 ## Stage 1 checklist
 

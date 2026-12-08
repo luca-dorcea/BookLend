@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/useAuth.js";
 import Bookcase from "./Bookcase.jsx";
 import Lamp from "./Lamp.jsx";
 import ThemeIcon from "./ThemeIcon.jsx";
@@ -16,10 +17,17 @@ function navClass({ isActive }) {
 export default function Layout() {
   const [theme, setTheme] = useState(initialTheme);
   const { pathname } = useLocation();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  function handleLogout() {
+    logout();
+    navigate("/login");
+  }
 
   function handleToggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
@@ -49,12 +57,36 @@ export default function Layout() {
             BookLend
           </h1>
           <nav className={styles.nav} data-testid="nav" aria-label="Pagini">
-            <NavLink to="/" end className={navClass}>
-              Biblioteca
-            </NavLink>
+            {user && (
+              <NavLink to="/" end className={navClass}>
+                Biblioteca
+              </NavLink>
+            )}
             <NavLink to="/despre" className={navClass}>
               Despre
             </NavLink>
+            {user ? (
+              <>
+                <span className={styles.user}>{user.nume}</span>
+                <button
+                  type="button"
+                  className={styles.logout}
+                  onClick={handleLogout}
+                  data-testid="logout"
+                >
+                  Ieșire
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={navClass}>
+                  Autentificare
+                </NavLink>
+                <NavLink to="/register" className={navClass}>
+                  Cont nou
+                </NavLink>
+              </>
+            )}
           </nav>
         </div>
       </header>

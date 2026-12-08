@@ -1,7 +1,9 @@
 import express from "express";
 import cors from "cors";
+import authRouter from "./routes/auth.js";
 import booksRouter from "./routes/books.js";
 import categoriesRouter from "./routes/categories.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 
@@ -13,7 +15,8 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.use("/books", booksRouter);
+app.use("/auth", authRouter);
+app.use("/books", requireAuth, booksRouter);
 app.use("/categories", categoriesRouter);
 
 app.use((req, res) => {
