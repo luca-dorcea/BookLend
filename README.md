@@ -303,3 +303,17 @@ docker compose up -d
 | S9-R5 | no CORS errors in the browser console | [app.js#L7 (cors)](https://github.com/luca-dorcea/BookLend/blob/63146b442b696997a957af57208cab90b7392fc1/backend/src/app.js#L7) | open console |
 | S9-R6 | README Stage 9 section + AI log | [README.md#L128-L151](https://github.com/luca-dorcea/BookLend/blob/63146b442b696997a957af57208cab90b7392fc1/README.md#L128-L151), [ai-log/etapa-09.md](https://github.com/luca-dorcea/BookLend/blob/63146b442b696997a957af57208cab90b7392fc1/ai-log/etapa-09.md) | read |
 | S9-R7 | commit "Stage 9" pushed | [commit 63146b4](https://github.com/luca-dorcea/BookLend/commit/63146b442b696997a957af57208cab90b7392fc1) | commit history |
+
+## Stage 10 checklist
+
+| ID     | Requirement | Where (permalink) | How to check |
+| ------ | ----------- | ----------------- | ------------ |
+| S10-R1 | three tables with primary and foreign keys | [database/schema.sql#L12-L46](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/database/schema.sql#L12-L46) | read |
+| S10-R2 | data survives server and container restart | [docker-compose.yml#L13-L14](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/docker-compose.yml#L13-L14) (volume) | restart, refresh |
+| S10-R3 | list shows the category name via JOIN | [routes/books.js#L9-L15](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/backend/src/routes/books.js#L9-L15) (SELECT_BOOK), [BookCard.jsx#L26](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/frontend/src/components/BookCard.jsx#L26) | open the list |
+| S10-R4 | add, edit, toggle, delete from the UI | [BookDetailPage.jsx#L44-L58](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/frontend/src/pages/BookDetailPage.jsx#L44-L58) (edit, delete), [LibraryPage.jsx#L76-L91](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/frontend/src/pages/LibraryPage.jsx#L76-L91) (add, toggle), [LibraryPage.jsx#L120-L131](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/frontend/src/pages/LibraryPage.jsx#L120-L131) (delete) | try each |
+| S10-R5 | no SQL built from client values | [routes/books.js#L21-L77](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/backend/src/routes/books.js#L21-L77) (all queries use ?) | search for `${` in queries: only the fixed SELECT_BOOK |
+| S10-R6 | .env not on GitHub, app user is not root | [.gitignore#L3](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/.gitignore#L3), [backend/.env.example#L5](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/backend/.env.example#L5) | repo file list |
+| S10-R7 | compose up starts the DB, down -v resets it | [docker-compose.yml](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/docker-compose.yml) | run both |
+| S10-R8 | README Stage 10 section + AI log | [README.md#L164-L179](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/README.md#L164-L179), [ai-log/etapa-10.md](https://github.com/luca-dorcea/BookLend/blob/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa/ai-log/etapa-10.md) | read |
+| S10-R9 | commit "Stage 10" pushed | [commit 1f715a9](https://github.com/luca-dorcea/BookLend/commit/1f715a970ecbd5e95dee481ba4704d9e0a68cbaa) | commit history |
